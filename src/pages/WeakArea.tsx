@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
-import Groq from "groq-sdk";
+import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
 import { 
   db, 
@@ -60,29 +60,26 @@ const WeakArea: React.FC = () => {
     const runAnalysis = async () => {
       if (!currentUser?.email) return;
 
-      const apiKey = import.meta.env.VITE_GROQ_API_KEY;
       const diaryRef = doc(db, 'users', currentUser.email, 'data', 'diary');
       const docSnap = await getDoc(diaryRef);
       const logs = docSnap.exists() ? JSON.stringify(docSnap.data().logs) : null;
       
-      if (!apiKey || !logs) return;
+      if (!logs) return;
 
       setLoading(true);
       try {
-        const groq = new Groq({ apiKey, dangerouslyAllowBrowser: true });
-
         const prompt = `Act as an expert AI Progress Coach. Analyze these study logs: ${logs}. 
         Identify patterns in when the student studies (e.g., morning, evening) and what subjects they study.
         Give them exactly 1 actionable scheduling tip (e.g., "You focus more in the evening. Schedule Physics then."). 
         Also identify 1 strong subject and 1 weak subject. 
         Keep the entire response under 4 sentences. Speak directly to the student in a highly motivating and personalized tone.`;
 
-        const completion = await groq.chat.completions.create({
-          messages: [{ role: "user", content: prompt }],
-          model: "llama-3.1-8b-instant",
+        const responseText = await getAICompletion({
+          systemPrompt: "You are an expert AI academic progress coach.",
+          prompt,
         });
 
-        setAnalysis(completion.choices[0]?.message?.content || "Start logging more sessions to unlock AI analysis!");
+        setAnalysis(responseText || "Start logging more sessions to unlock AI analysis!");
       } catch (err) {
         setAnalysis("Start logging more sessions in your Study Diary to unlock AI growth analysis!");
       }

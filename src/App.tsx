@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
@@ -25,6 +25,14 @@ import ThreeCanvas from './components/ThreeCanvas';
 import SetupOverlay from './components/SetupOverlay';
 
 
+
+const ScrollToTop: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+};
 
 const MainLayout = styled.main<{ isCollapsed: boolean }>`
   flex: 1;
@@ -197,6 +205,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="app-container" style={{ display: 'flex' }}>
+      <ScrollToTop />
       <ThreeCanvas />
       <SetupOverlay />
       {showTutorial && <Tutorial onClose={closeTutorial} />}

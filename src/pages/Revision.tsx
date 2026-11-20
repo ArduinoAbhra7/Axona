@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import styled from 'styled-components';
-import Groq from "groq-sdk";
+import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
 import { db, doc, collection, safeGetDocs, safeSetDoc, safeUpdateDoc, safeDeleteDoc } from '../services/firebase';
 import { AITerminalVisualizer } from '../components/AIPanelVisualizer';
@@ -624,14 +624,6 @@ const Revision: React.FC = () => {
     if (!result || !currentUser?.email) return;
     setIsGeneratingCards(true);
     try {
-      const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-      if (!apiKey) {
-        alert("Please set VITE_GROQ_API_KEY to synthesize cards.");
-        setIsGeneratingCards(false);
-        return;
-      }
-      const groq = new Groq({ apiKey, dangerouslyAllowBrowser: true });
-
       const prompt = `Based on the following syllabus summary notes, extract exactly 4 high-yield, distinct study flashcards in Question and Answer format.
       
       Syllabus Notes:
@@ -643,12 +635,12 @@ const Revision: React.FC = () => {
         { "front": "A clear, concise question or core concept to review", "back": "The answer or detailed explanation verifying recall" }
       ]`;
 
-      const completion = await groq.chat.completions.create({
-        messages: [{ role: "user", content: prompt }],
-        model: "llama-3.1-8b-instant",
+      const completionText = await getAICompletion({
+        systemPrompt: "You are an expert curriculum assistant. Output strictly valid JSON arrays.",
+        prompt,
       });
 
-      const cleanContent = completion.choices[0]?.message?.content?.trim() || "";
+      const cleanContent = completionText.trim();
       const jsonString = cleanContent.replace(/^```json/, "").replace(/```$/, "").trim();
       const parsedCards = JSON.parse(jsonString);
 
@@ -721,16 +713,8 @@ const Revision: React.FC = () => {
   };
 
   const generateRevision = async () => {
-    const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-    if (!apiKey) {
-      alert("Please add VITE_GROQ_API_KEY to your .env file!");
-      return;
-    }
-
     setLoading(true);
     try {
-      const groq = new Groq({ apiKey, dangerouslyAllowBrowser: true });
-
       const prompt = olympiadMode 
         ? `As an elite international Olympiad coach, generate an advanced, high-impact Olympiad mock problem and theory review note for a ${currentUser?.class || 'student'} on the topic "${topic}" in the subject "${subject}" under the "${curriculum}" curriculum. 
         Use the following user notes as context: ${notes}. 
@@ -747,12 +731,11 @@ const Revision: React.FC = () => {
         3. Formulas & Important Rules (If applicable to the topic, otherwise state "No formulas for this topic")
         Format with clear markdown headings and a professional student-friendly tone.`;
 
-      const completion = await groq.chat.completions.create({
-        messages: [{ role: "user", content: prompt }],
-        model: "llama-3.1-8b-instant",
+      const responseText = await getAICompletion({
+        systemPrompt: "You are an elite academic coach generating high-yield revision summaries.",
+        prompt,
       });
 
-      const responseText = completion.choices[0]?.message?.content || "Generation failed.";
       setResult(responseText);
 
       if (currentUser?.email) {

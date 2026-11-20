@@ -51,7 +51,7 @@ export const ThreeCanvas: React.FC = () => {
     setDpr(1.0);
   };
 
-  const darkBg = '#001e1e';
+  const darkBg = '#030407';
   const lightBg = '#f0fdfa';
   const bgColor = theme === 'dark' ? darkBg : lightBg;
 
@@ -68,7 +68,7 @@ export const ThreeCanvas: React.FC = () => {
         background: theme === 'dark'
           ? `radial-gradient(ellipse at 20% 50%, rgba(45, 212, 191, 0.08) 0%, transparent 60%),
              radial-gradient(ellipse at 80% 20%, rgba(56, 189, 248, 0.06) 0%, transparent 50%),
-             linear-gradient(180deg, #001e1e 0%, #00312f 100%)`
+             linear-gradient(180deg, #030407 0%, #07090e 100%)`
           : `radial-gradient(ellipse at 20% 50%, rgba(45, 212, 191, 0.1) 0%, transparent 60%),
              radial-gradient(ellipse at 80% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 50%),
              linear-gradient(180deg, #f0fdfa 0%, #e6faf6 100%)`

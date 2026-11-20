@@ -8,7 +8,7 @@ import {
   safeSetDoc as setDoc 
 } from '../services/firebase';
 import { getSyllabus } from '../data/syllabusData';
-import OpenAI from 'openai';
+import { getAICompletion } from '../services/ai';
 
 const DiaryContainer = styled.div`
   display: flex;
@@ -299,23 +299,7 @@ const getAIAnalysis = async (
   board: string,
   targetExam: string
 ) => {
-  const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
-  
-  if (!apiKey) {
-    const feedback = `Excellent effort! You logged a focused session on ${subject} for ${duration} minutes. This aligns directly with your ${board} / ${targetExam} syllabus. Keeping up this rhythm will significantly boost your retention!`;
-    const tips = [
-      `Solve 2-3 sample questions on these topics to test your practical understanding.`,
-      `Create a 5-minute mind map of these concepts tomorrow to solidify long-term memory.`
-    ];
-    return { feedback, tips };
-  }
-
   try {
-    const openaiInstance = new OpenAI({
-      apiKey,
-      dangerouslyAllowBrowser: true
-    });
-
     const prompt = `You are a helpful, student-friendly AI Study Coach. The student just finished a study session.
     Subject: ${subject}
     Duration: ${duration} minutes
@@ -326,23 +310,24 @@ const getAIAnalysis = async (
     Provide a short, highly motivating, and conversational analysis of their study entry. 
     Highlight what topics they focused on. 
     Give 2 concrete study tips or next steps for these topics.
-    Format the response as a JSON object with two keys:
+    Format the response STRICTLY as a JSON object with two keys:
     "feedback" (string, max 3-4 sentences of conversational coach feedback),
-    "tips" (array of 2 short strings containing next-step study tips).`;
+    "tips" (array of 2 short strings containing next-step study tips).
+    No markdown formatting around the JSON.`;
 
-    const response = await openaiInstance.chat.completions.create({
-      model: "gpt-3.5-turbo",
-      messages: [{ role: "user", content: prompt }],
-      response_format: { type: "json_object" }
+    const raw = await getAICompletion({
+      systemPrompt: "You are an expert AI study coach. Output strictly valid JSON objects.",
+      prompt,
     });
 
-    const data = JSON.parse(response.choices[0].message.content || '{}');
+    const clean = raw.trim().replace(/^```json/, '').replace(/```$/, '').trim();
+    const data = JSON.parse(clean);
     return {
-      feedback: data.feedback || `Excellent session! Keep up the great work.`,
-      tips: data.tips || ['Revise these formulas.', 'Practice more questions.']
+      feedback: data.feedback || `Excellent effort! You logged a focused session on ${subject} for ${duration} minutes.`,
+      tips: data.tips || ['Solve 2-3 sample questions on these topics.', 'Create a quick mind map to solidify memory.']
     };
   } catch (err) {
-    console.error("OpenAI failed, using fallback:", err);
+    console.warn("AI analysis note:", err);
     const feedback = `Excellent effort! You logged a focused session on ${subject} for ${duration} minutes. This aligns directly with your ${board} / ${targetExam} syllabus. Keeping up this rhythm will significantly boost your retention!`;
     const tips = [
       `Solve 2-3 sample questions on these topics to test your practical understanding.`,

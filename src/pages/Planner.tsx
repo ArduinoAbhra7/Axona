@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
-import Groq from "groq-sdk";
+import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
 
 const PlannerContainer = styled.div`
@@ -99,15 +99,8 @@ const Planner: React.FC = () => {
   const generatePlan = async () => {
     if (!hours) return;
     
-    const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-    if (!apiKey) {
-      alert("Please add VITE_GROQ_API_KEY to your .env file!");
-      return;
-    }
-
     setLoading(true);
     try {
-      const groq = new Groq({ apiKey, dangerouslyAllowBrowser: true });
       const userSubjects = currentUser?.subjects?.join(', ') || 'general studies';
 
       const prompt = `Act as an elite academic planner. Create a highly structured Daily/Weekly Study Plan for a student.
@@ -122,19 +115,18 @@ const Planner: React.FC = () => {
       3. Breaks included (e.g. Pomodoro 50/10).
       Keep it highly actionable and formatted cleanly in Markdown.`;
 
-      const completion = await groq.chat.completions.create({
-        messages: [{ role: "user", content: prompt }],
-        model: "llama-3.1-8b-instant",
+      const responseText = await getAICompletion({
+        systemPrompt: "You are an elite academic planner designing optimal study schedules.",
+        prompt,
       });
 
-      const responseText = completion.choices[0]?.message?.content || "Generation failed.";
       setPlan(responseText);
       if (currentUser?.email && responseText) {
         localStorage.setItem(`ff_planner_generated_${currentUser.email}`, 'true');
       }
     } catch (error) {
-      console.error("Groq Error:", error);
-      alert("Failed to generate plan. Check your Groq API key.");
+      console.error("AI Planner Error:", error);
+      alert("Failed to generate plan. Please try again in a few moments.");
     }
     setLoading(false);
   };

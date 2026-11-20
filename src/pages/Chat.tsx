@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import styled, { keyframes } from 'styled-components';
-import Groq from "groq-sdk";
+import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 import { AITerminalVisualizer } from '../components/AIPanelVisualizer';
@@ -228,9 +228,13 @@ const Chat: React.FC = () => {
     }
   };
 
+  const messageListRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (messageListRef.current) {
+      messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
+    }
+  }, [messages, loading]);
 
   // Auto-fill from Syllabus Hub doubt icon
   useEffect(() => {
@@ -267,12 +271,6 @@ const Chat: React.FC = () => {
 
   const handleSend = async () => {
     if (!input.trim() || loading) return;
-    
-    const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-    if (!apiKey) {
-      alert("Please add VITE_GROQ_API_KEY to your .env file!");
-      return;
-    }
 
     const userMsgId = `msg_${Date.now()}`;
     const userMessage = { text: input, isUser: true, createdAt: new Date().toISOString() };
@@ -288,21 +286,15 @@ const Chat: React.FC = () => {
     }
 
     try {
-      const groq = new Groq({ apiKey, dangerouslyAllowBrowser: true });
-
-      const completion = await groq.chat.completions.create({
-        messages: [
-          { role: "system", content: `You are an expert academic tutor for ${currentUser?.class || 'a student'}. Help them solve doubts clearly and concisely.` },
-          ...messages.map(m => ({
-            role: m.isUser ? "user" : "assistant",
-            content: m.text,
-          })),
-          { role: "user", content: input }
-        ],
-        model: "llama-3.1-8b-instant",
+      const responseText = await getAICompletion({
+        systemPrompt: `You are an expert academic tutor for ${currentUser?.class || 'a student'}. Help them solve doubts clearly and concisely.`,
+        history: messages.map(m => ({
+          role: m.isUser ? 'user' : 'assistant',
+          content: m.text,
+        })),
+        prompt: input,
       });
 
-      const responseText = completion.choices[0]?.message?.content || "Sorry, I couldn't process that.";
       const aiMsgId = `msg_${Date.now() + 1}`;
       const aiMessage = { text: responseText, isUser: false, createdAt: new Date().toISOString() };
 
@@ -312,10 +304,10 @@ const Chat: React.FC = () => {
       }
 
       setMessages(prev => [...prev, aiMessage]);
-    } catch (error) {
-      console.error("Groq Error:", error);
+    } catch (error: any) {
+      console.error("AI Error:", error);
       const errMsgId = `msg_${Date.now() + 2}`;
-      const errMessage = { text: "Groq is currently busy or the key is invalid. Please check your VITE_GROQ_API_KEY.", isUser: false, createdAt: new Date().toISOString() };
+      const errMessage = { text: "AI assistant is momentarily unreachable. Please check your network connection.", isUser: false, createdAt: new Date().toISOString() };
       
       if (currentUser?.email) {
         const errMsgRef = doc(db, 'users', currentUser.email, 'doubt_chats', errMsgId);
@@ -334,7 +326,7 @@ const Chat: React.FC = () => {
       <ChatSection>
         <div className="header">
           <h2>Oracle™ - Doubt Solver</h2>
-          <p>Powered by Groq High-Speed AI. Ask anything about your studies!</p>
+          <p>Powered by Gemini & Groq High-Speed AI. Ask anything about your studies!</p>
         </div>
 
         <ChatContainer>
@@ -344,7 +336,7 @@ const Chat: React.FC = () => {
               <ClearButton onClick={handleClearChat}>Clear Chat</ClearButton>
             )}
           </ChatHeader>
-          <MessageList>
+          <MessageList ref={messageListRef}>
             {messages.length === 0 && (
               <div style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '15%' }}>
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ margin: '0 auto 1rem auto', display: 'block' }}>
@@ -357,7 +349,6 @@ const Chat: React.FC = () => {
               <Message key={i} isUser={m.isUser}>{m.text}</Message>
             ))}
             {loading && <Message isUser={false}>Generating answer...</Message>}
-            <div ref={bottomRef} />
           </MessageList>
           <InputArea>
             <ChatInput

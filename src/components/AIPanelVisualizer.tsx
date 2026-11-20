@@ -157,13 +157,13 @@ const WaveBar = styled(motion.div)<{ delay: number; height: number }>`
 
 export const AITerminalVisualizer: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
   const [logs, setLogs] = useState<string[]>([]);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const terminalOutputRef = useRef<HTMLDivElement>(null);
 
   const commandTemplates = [
     'CONNECTING TO AXONA_NEURAL_CORE...',
     'SYNCED: Users/Abhranil/BrainData.syn',
     'QUERY: SELECT * FROM syllabus WHERE topics="complete"',
-    'groq.chat.completions.create({ model: "llama-3.1-8b" })',
+    'gemini-2.5-flash.generateContent({ cognitiveShield: true })',
     'COMPILING: RevisionFlashcards.cpp',
     'CALCULATING: SM-2 Spaced Repetition Ease Factor...',
     'SUCCESS: review_date_interval set to 6 days',
@@ -185,7 +185,9 @@ export const AITerminalVisualizer: React.FC<{ onClick?: () => void }> = ({ onCli
   }, []);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (terminalOutputRef.current) {
+      terminalOutputRef.current.scrollTop = terminalOutputRef.current.scrollHeight;
+    }
   }, [logs]);
 
   return (
@@ -198,7 +200,7 @@ export const AITerminalVisualizer: React.FC<{ onClick?: () => void }> = ({ onCli
         </div>
         <div>Neural Shell v1.0.2</div>
       </TerminalHeader>
-      <TerminalOutput>
+      <TerminalOutput ref={terminalOutputRef}>
         {logs.map((log, i) => (
           <Line key={i} active={i === logs.length - 1}>
             {log}
@@ -207,7 +209,6 @@ export const AITerminalVisualizer: React.FC<{ onClick?: () => void }> = ({ onCli
         <Line active>
           sh senal@axona:~$ <Cursor />
         </Line>
-        <div ref={bottomRef} />
       </TerminalOutput>
     </TerminalContainer>
   );

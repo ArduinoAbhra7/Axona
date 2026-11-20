@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import styled, { keyframes } from 'styled-components';
-import Groq from "groq-sdk";
+import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
 import { MentorWaveVisualizer } from '../components/AIPanelVisualizer';
 import { db, doc, collection, safeGetDocs, safeSetDoc, safeDeleteDoc } from '../services/firebase';
@@ -225,9 +225,13 @@ const Mentor: React.FC = () => {
     }
   };
 
+  const messageListRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (messageListRef.current) {
+      messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
+    }
+  }, [messages, loading]);
 
   const handleCrystalClick = () => {
     mentorInputRef.current?.focus();
@@ -235,12 +239,6 @@ const Mentor: React.FC = () => {
 
   const handleSend = async () => {
     if (!input.trim() || loading) return;
-
-    const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-    if (!apiKey) {
-      alert("Please add VITE_GROQ_API_KEY to your .env file!");
-      return;
-    }
 
     const userMsgId = `msg_${Date.now()}`;
     const userMessage = { text: input, isUser: true, createdAt: new Date().toISOString() };
@@ -256,18 +254,16 @@ const Mentor: React.FC = () => {
     }
 
     try {
-      const groq = new Groq({ apiKey, dangerouslyAllowBrowser: true });
       const prompt = `You are a high-performance academic mentor for ${currentUser?.name}, a ${currentUser?.class} student. 
       Your goal is to provide motivational advice, study strategies, and time management tips. 
       The student says: "${input}". 
       Respond as a supportive, wise mentor. Be brief but impactful.`;
 
-      const completion = await groq.chat.completions.create({
-        messages: [{ role: "user", content: prompt }],
-        model: "llama-3.1-8b-instant",
+      const responseText = await getAICompletion({
+        systemPrompt: "You are an elite academic and motivational study mentor.",
+        prompt,
       });
 
-      const responseText = completion.choices[0]?.message?.content || "Sorry, I couldn't process that.";
       const aiMsgId = `msg_${Date.now() + 1}`;
       const aiMessage = { text: responseText, isUser: false, createdAt: new Date().toISOString() };
 
@@ -278,9 +274,9 @@ const Mentor: React.FC = () => {
 
       setMessages(prev => [...prev, aiMessage]);
     } catch (error) {
-      console.error("Groq Error:", error);
+      console.error("AI Error:", error);
       const errMsgId = `msg_${Date.now() + 2}`;
-      const errMessage = { text: "I'm currently taking a short break. Please check your Groq API key!", isUser: false, createdAt: new Date().toISOString() };
+      const errMessage = { text: "I'm currently taking a short breath. Please try again in a moment!", isUser: false, createdAt: new Date().toISOString() };
       
       if (currentUser?.email) {
         const errMsgRef = doc(db, 'users', currentUser.email, 'mentor_chats', errMsgId);
@@ -317,13 +313,12 @@ const Mentor: React.FC = () => {
               )}
             </div>
           </MentorHeader>
-          <MessageList>
+          <MessageList ref={messageListRef}>
             {messages.length === 0 && (
-              <Message isUser={false}>Hello {currentUser?.name}! I'm your Groq-powered mentor. I'm here to help you build better study habits. What's on your mind today?</Message>
+              <Message isUser={false}>Hello {currentUser?.name}! I'm your AI mentor powered by Gemini & Groq. I'm here to help you build better study habits. What's on your mind today?</Message>
             )}
             {messages.map((m, i) => <Message key={i} isUser={m.isUser}>{m.text}</Message>)}
             {loading && <Message isUser={false}>Thinking...</Message>}
-            <div ref={bottomRef} />
           </MessageList>
           <InputArea>
             <ChatInput 
