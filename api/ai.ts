@@ -1,6 +1,6 @@
 /**
  * Vercel Serverless Function: POST /api/ai
- * Keeps GROQ_API_KEY and GEMINI_API_KEY strictly on the server (save as Secret in Vercel).
+ * Keeps GROQ_API_KEY and GEMINI_API_KEY strictly on the server.
  * Also accepts VITE_GROQ_API_KEY / VITE_GEMINI_API_KEY during migration.
  */
 
@@ -62,7 +62,9 @@ const callGroq = async (
     body: JSON.stringify({
       model: 'qwen/qwen3.8-27b',
       messages,
+      max_tokens: 1500,
     }),
+    signal: AbortSignal.timeout(12000),
   });
 
   const data: any = await response.json();
@@ -87,7 +89,12 @@ const callGemini = async (
     { role: 'user', parts: [{ text: prompt }] },
   ];
 
-  const payload: Record<string, any> = { contents };
+  const payload: Record<string, any> = {
+    contents,
+    generationConfig: {
+      maxOutputTokens: 2048,
+    },
+  };
   if (systemPrompt && systemPrompt.trim()) {
     payload.systemInstruction = { parts: [{ text: systemPrompt.trim() }] };
   }
@@ -98,6 +105,7 @@ const callGemini = async (
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000),
     }
   );
 
@@ -105,11 +113,19 @@ const callGemini = async (
   if (!response.ok || data?.error) {
     throw new Error(data?.error?.message || `Gemini HTTP ${response.status}`);
   }
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text || !text.trim()) {
+
+  // Join ALL non-thought text parts so multi-part replies never get cut off
+  const parts: any[] = data?.candidates?.[0]?.content?.parts || [];
+  const text = parts
+    .filter(p => !p?.thought && typeof p?.text === 'string')
+    .map(p => p.text)
+    .join('')
+    .trim();
+
+  if (!text) {
     throw new Error('Gemini returned an empty response');
   }
-  return text.trim();
+  return text;
 };
 
 export default async function handler(req: any, res: any) {
@@ -135,25 +151,16 @@ export default async function handler(req: any, res: any) {
     return res.status(400).json({ error: 'Prompt is required' });
   }
 
-  const groqKey = (process.env.GROQ_API_KEY || process.env.VITE_GROQ_API_KEY || '').trim();
   const geminiKey = (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '').trim();
+  const groqKey = (process.env.GROQ_API_KEY || process.env.VITE_GROQ_API_KEY || '').trim();
 
-  if (!groqKey && !geminiKey) {
+  if (!geminiKey && !groqKey) {
     return res.status(500).json({
-      error: 'Missing server AI keys. Add GROQ_API_KEY and/or GEMINI_API_KEY as Secret in Vercel Environment Variables and redeploy.',
+      error: 'Missing server AI keys. Add GEMINI_API_KEY and/or GROQ_API_KEY in Vercel Environment Variables and redeploy.',
     });
   }
 
   const errors: string[] = [];
-
-  if (groqKey) {
-    try {
-      const text = await callGroq(groqKey, prompt, systemPrompt, history);
-      return res.status(200).json({ text, provider: 'groq' });
-    } catch (err: any) {
-      errors.push(`Groq: ${err?.message || String(err)}`);
-    }
-  }
 
   if (geminiKey) {
     try {
@@ -164,6 +171,14 @@ export default async function handler(req: any, res: any) {
     }
   }
 
+  if (groqKey) {
+    try {
+      const text = await callGroq(groqKey, prompt, systemPrompt, history);
+      return res.status(200).json({ text, provider: 'groq' });
+    } catch (err: any) {
+      errors.push(`Groq: ${err?.message || String(err)}`);
+    }
+  }
+
   return res.status(502).json({ error: errors.join(' | ') || 'All AI providers failed' });
 }
-

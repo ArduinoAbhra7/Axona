@@ -272,38 +272,39 @@ const Chat: React.FC = () => {
   const handleSend = async () => {
     if (!input.trim() || loading) return;
 
+    const currentInput = input.trim();
     const userMsgId = `msg_${Date.now()}`;
-    const userMessage = { text: input, isUser: true, createdAt: new Date().toISOString() };
-    
-    const newMessages = [...messages, userMessage];
-    setMessages(newMessages);
+    const userMessage = { text: currentInput, isUser: true, createdAt: new Date().toISOString() };
+    const priorMessages = [...messages];
+
+    setMessages(prev => [...prev, userMessage]);
     setInput('');
     setLoading(true);
 
     if (currentUser?.email) {
       const userMsgRef = doc(db, 'users', currentUser.email, 'doubt_chats', userMsgId);
-      await safeSetDoc(userMsgRef, userMessage);
+      safeSetDoc(userMsgRef, userMessage).catch(() => {});
     }
 
     try {
       const responseText = await getAICompletion({
         systemPrompt: `You are an expert academic tutor for ${currentUser?.class || 'a student'}. Help them solve doubts clearly and concisely.`,
-        history: messages.map(m => ({
+        history: priorMessages.map(m => ({
           role: m.isUser ? 'user' : 'assistant',
           content: m.text,
         })),
-        prompt: input,
+        prompt: currentInput,
       });
 
       const aiMsgId = `msg_${Date.now() + 1}`;
       const aiMessage = { text: responseText, isUser: false, createdAt: new Date().toISOString() };
 
+      setMessages(prev => [...prev, aiMessage]);
+
       if (currentUser?.email) {
         const aiMsgRef = doc(db, 'users', currentUser.email, 'doubt_chats', aiMsgId);
-        await safeSetDoc(aiMsgRef, aiMessage);
+        safeSetDoc(aiMsgRef, aiMessage).catch(() => {});
       }
-
-      setMessages(prev => [...prev, aiMessage]);
     } catch (error: any) {
       console.error("AI Error:", error);
       const reason = error?.message || "Unknown AI provider error";
@@ -313,8 +314,9 @@ const Chat: React.FC = () => {
         createdAt: new Date().toISOString()
       };
       setMessages(prev => [...prev, errMessage]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
