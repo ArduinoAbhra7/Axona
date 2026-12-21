@@ -4,6 +4,7 @@ import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
 import { MentorWaveVisualizer } from '../components/AIPanelVisualizer';
 import { db, doc, collection, safeGetDocs, safeSetDoc, safeDeleteDoc } from '../services/firebase';
+import MarkdownText from '../components/MarkdownText';
 
 // ─── Animations ─────────────────────────────────────────────────────
 const breathe = keyframes`
@@ -129,7 +130,7 @@ const Message = styled.div<{ isUser: boolean }>`
   -webkit-backdrop-filter: ${props => props.isUser ? 'none' : 'blur(8px)'};
   color: ${props => props.isUser ? '#ffffff' : 'var(--text-main)'};
   font-size: 0.95rem;
-  white-space: pre-wrap;
+  white-space: ${props => props.isUser ? 'pre-wrap' : 'normal'};
   line-height: 1.5;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 `;
@@ -316,7 +317,11 @@ const Mentor: React.FC = () => {
             {messages.length === 0 && (
               <Message isUser={false}>Hello {currentUser?.name}! I'm your AI mentor powered by Gemini & Groq. I'm here to help you build better study habits. What's on your mind today?</Message>
             )}
-            {messages.map((m, i) => <Message key={i} isUser={m.isUser}>{m.text}</Message>)}
+            {messages.map((m, i) => (
+              <Message key={i} isUser={m.isUser}>
+                {m.isUser ? m.text : <MarkdownText content={m.text} />}
+              </Message>
+            ))}
             {loading && <Message isUser={false}>Thinking...</Message>}
           </MessageList>
           <InputArea>

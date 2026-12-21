@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
+import MarkdownText from '../components/MarkdownText';
 import { 
   db, 
   doc, 
@@ -99,7 +100,7 @@ const WeakArea: React.FC = () => {
       <InsightCard>
         <h3>{loading ? 'Coach is analyzing your data...' : 'Your Coaching Feedback'}</h3>
         {analysis ? (
-           <p style={{ whiteSpace: 'pre-wrap', fontSize: '1.1rem', color: 'var(--text-main)' }}>{analysis}</p>
+           <div style={{ fontSize: '1.05rem', color: 'var(--text-main)' }}><MarkdownText content={analysis} /></div>
         ) : (
           <p>Not enough data yet. Log at least 3 sessions in your Study Diary to see AI insights here!</p>
         )}

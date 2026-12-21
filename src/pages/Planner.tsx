@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import styled from 'styled-components';
 import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
+import MarkdownText from '../components/MarkdownText';
 
 const PlannerContainer = styled.div`
   display: flex;
@@ -179,7 +180,7 @@ const Planner: React.FC = () => {
             </svg>
             Your AI Study Blueprint
           </h3>
-          <div style={{ color: '#e2e8f0' }}>{plan}</div>
+          <div style={{ color: '#e2e8f0', whiteSpace: 'normal' }}><MarkdownText content={plan} /></div>
           <div className="controls">
             <OutlineButton onClick={generatePlan} disabled={loading}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px', display: 'inline-block', verticalAlign: 'middle' }}>

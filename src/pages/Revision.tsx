@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { db, doc, collection, safeGetDocs, safeSetDoc, safeUpdateDoc, safeDeleteDoc } from '../services/firebase';
 import { AITerminalVisualizer } from '../components/AIPanelVisualizer';
 import { motion, AnimatePresence } from 'framer-motion';
+import MarkdownText from '../components/MarkdownText';
 
 /* ═══════════════════════════════════════════════════════
    TYPES
@@ -917,7 +918,9 @@ const Revision: React.FC = () => {
                     <h3 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                       <span>{olympiadMode ? 'Olympiad Mock Challenge' : 'Generated Syllabus Study Note'}</span>
                     </h3>
-                    <div style={{ color: 'white', fontSize: '0.95rem' }}>{result}</div>
+                    <div style={{ color: 'var(--text-main)', fontSize: '0.95rem', whiteSpace: 'normal' }}>
+                      <MarkdownText content={result} />
+                    </div>
                     
                     <OutlinedActionButton
                       onClick={convertNoteToCards}

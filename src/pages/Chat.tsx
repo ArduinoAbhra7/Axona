@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 import { AITerminalVisualizer } from '../components/AIPanelVisualizer';
 import { db, doc, collection, safeGetDocs, safeSetDoc, safeDeleteDoc } from '../services/firebase';
+import MarkdownText from '../components/MarkdownText';
 
 // ─── Animations ─────────────────────────────────────────────────────
 const pulseRing = keyframes`
@@ -128,7 +129,7 @@ const Message = styled.div<{ isUser: boolean }>`
   font-size: 0.95rem;
   line-height: 1.5;
   box-shadow: var(--card-shadow);
-  white-space: pre-wrap;
+  white-space: ${props => props.isUser ? 'pre-wrap' : 'normal'};
 `;
 
 const InputArea = styled.div`
@@ -346,7 +347,9 @@ const Chat: React.FC = () => {
               </div>
             )}
             {messages.map((m, i) => (
-              <Message key={i} isUser={m.isUser}>{m.text}</Message>
+              <Message key={i} isUser={m.isUser}>
+                {m.isUser ? m.text : <MarkdownText content={m.text} />}
+              </Message>
             ))}
             {loading && <Message isUser={false}>Generating answer...</Message>}
           </MessageList>
