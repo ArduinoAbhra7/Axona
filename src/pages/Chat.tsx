@@ -306,14 +306,12 @@ const Chat: React.FC = () => {
       setMessages(prev => [...prev, aiMessage]);
     } catch (error: any) {
       console.error("AI Error:", error);
-      const errMsgId = `msg_${Date.now() + 2}`;
-      const errMessage = { text: "AI assistant is momentarily unreachable. Please check your network connection.", isUser: false, createdAt: new Date().toISOString() };
-      
-      if (currentUser?.email) {
-        const errMsgRef = doc(db, 'users', currentUser.email, 'doubt_chats', errMsgId);
-        await safeSetDoc(errMsgRef, errMessage);
-      }
-      
+      const reason = error?.message || "Unknown AI provider error";
+      const errMessage = {
+        text: `AI assistant error: ${reason}`,
+        isUser: false,
+        createdAt: new Date().toISOString()
+      };
       setMessages(prev => [...prev, errMessage]);
     }
     setLoading(false);

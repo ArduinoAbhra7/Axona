@@ -273,16 +273,14 @@ const Mentor: React.FC = () => {
       }
 
       setMessages(prev => [...prev, aiMessage]);
-    } catch (error) {
+    } catch (error: any) {
       console.error("AI Error:", error);
-      const errMsgId = `msg_${Date.now() + 2}`;
-      const errMessage = { text: "I'm currently taking a short breath. Please try again in a moment!", isUser: false, createdAt: new Date().toISOString() };
-      
-      if (currentUser?.email) {
-        const errMsgRef = doc(db, 'users', currentUser.email, 'mentor_chats', errMsgId);
-        await safeSetDoc(errMsgRef, errMessage);
-      }
-
+      const reason = error?.message || "Unknown AI provider error";
+      const errMessage = {
+        text: `AI Mentor error: ${reason}`,
+        isUser: false,
+        createdAt: new Date().toISOString()
+      };
       setMessages(prev => [...prev, errMessage]);
     }
     setLoading(false);
