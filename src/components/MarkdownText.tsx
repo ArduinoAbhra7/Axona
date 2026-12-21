@@ -78,13 +78,13 @@ const Wrapper = styled.div`
   }
 
   .math-block {
-    margin: 0.6rem 0;
-    padding: 0.6rem 0.9rem;
+    margin: 0.65rem 0;
+    padding: 0.65rem 0.95rem;
     border-radius: 8px;
-    background: rgba(45, 212, 191, 0.06);
+    background: rgba(45, 212, 191, 0.07);
     border-left: 3px solid var(--primary);
     font-family: 'Cambria Math', 'Georgia', serif;
-    font-size: 1.02rem;
+    font-size: 1.05rem;
     overflow-x: auto;
     color: #f1f5f9;
   }
@@ -92,14 +92,14 @@ const Wrapper = styled.div`
   .math-inline {
     font-family: 'Cambria Math', 'Georgia', serif;
     font-style: italic;
-    padding: 0 0.08rem;
+    padding: 0 0.1rem;
     color: #f1f5f9;
   }
 
   hr {
     border: none;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
-    margin: 0.8rem 0;
+    margin: 0.85rem 0;
   }
 
   blockquote {
@@ -123,45 +123,85 @@ const Wrapper = styled.div`
   }
 `;
 
+const SUP_MAP: Record<string, string> = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+  '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+  '+': '⁺', '-': '⁻', 'n': 'ⁿ',
+};
+
 const cleanLatex = (raw: string): string => {
-  return raw
-    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)')
-    .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
-    .replace(/\\implies/g, '⇒')
-    .replace(/\\rightarrow|\\to/g, '→')
-    .replace(/\\leftarrow/g, '←')
-    .replace(/\\int/g, '∫')
-    .replace(/\\sum/g, 'Σ')
-    .replace(/\\infty/g, '∞')
-    .replace(/\\cdot/g, '·')
-    .replace(/\\times/g, '×')
-    .replace(/\\div/g, '÷')
-    .replace(/\\pm/g, '±')
-    .replace(/\\neq/g, '≠')
-    .replace(/\\leq|\\le/g, '≤')
-    .replace(/\\geq|\\ge/g, '≥')
-    .replace(/\\approx/g, '≈')
-    .replace(/\\Delta/g, 'Δ')
-    .replace(/\\Sigma/g, 'Σ')
-    .replace(/\\theta/g, 'θ')
-    .replace(/\\pi/g, 'π')
-    .replace(/\\alpha/g, 'α')
-    .replace(/\\beta/g, 'β')
-    .replace(/\\lambda/g, 'λ')
-    .replace(/\\mu/g, 'μ')
-    .replace(/\\omega/g, 'ω')
-    .replace(/\\Omega/g, 'Ω')
-    .replace(/\\sin/g, 'sin')
-    .replace(/\\cos/g, 'cos')
-    .replace(/\\tan/g, 'tan')
-    .replace(/\\ln/g, 'ln')
-    .replace(/\\log/g, 'log')
-    .replace(/\\left|\\right/g, '')
-    .replace(/\\,|\\;|\\quad/g, ' ')
+  let out = raw;
+
+  // 1. Strip sizing/formatting commands FIRST so \le / \ge never corrupt \left / \right
+  out = out
+    .replace(/\\(left|right|big|Big|bigg|Bigg)(?![a-zA-Z])/g, '')
     .replace(/\\text\{([^{}]+)\}/g, '$1')
+    .replace(/\\mathrm\{([^{}]+)\}/g, '$1')
+    .replace(/\\mathbf\{([^{}]+)\}/g, '$1')
+    .replace(/\\,|\\;|\\:|\\!|\\quad|\\qquad/g, ' ');
+
+  // 2. Fractions (loop to support nested braces)
+  for (let pass = 0; pass < 3; pass++) {
+    out = out.replace(/\\d?frac\{([^{}]+)\}\{([^{}]+)\}/g, (_, a, b) => {
+      if (a === '1' && b === '2') return '½';
+      if (a === '1' && b === '3') return '⅓';
+      if (a === '1' && b === '4') return '¼';
+      const num = a.length > 1 ? `(${a})` : a;
+      const den = b.length > 1 ? `(${b})` : b;
+      return `${num}/${den}`;
+    });
+  }
+
+  // 3. Roots
+  out = out.replace(/\\sqrt\{([^{}]+)\}/g, '√($1)');
+
+  // 4. Operators & symbols (always guarded with (?![a-zA-Z]) so prefixes never collide)
+  out = out
+    .replace(/\\implies(?![a-zA-Z])/g, '⇒')
+    .replace(/\\iff(?![a-zA-Z])/g, '⇔')
+    .replace(/\\(rightarrow|to)(?![a-zA-Z])/g, '→')
+    .replace(/\\leftarrow(?![a-zA-Z])/g, '←')
+    .replace(/\\int(?![a-zA-Z])/g, '∫')
+    .replace(/\\sum(?![a-zA-Z])/g, 'Σ')
+    .replace(/\\infty(?![a-zA-Z])/g, '∞')
+    .replace(/\\cdot(?![a-zA-Z])/g, '·')
+    .replace(/\\times(?![a-zA-Z])/g, '×')
+    .replace(/\\div(?![a-zA-Z])/g, '÷')
+    .replace(/\\pm(?![a-zA-Z])/g, '±')
+    .replace(/\\mp(?![a-zA-Z])/g, '∓')
+    .replace(/\\neq(?![a-zA-Z])/g, '≠')
+    .replace(/\\(leq|le)(?![a-zA-Z])/g, '≤')
+    .replace(/\\(geq|ge)(?![a-zA-Z])/g, '≥')
+    .replace(/\\approx(?![a-zA-Z])/g, '≈')
+    .replace(/\\propto(?![a-zA-Z])/g, '∝')
+    .replace(/\\degree|\\circ(?![a-zA-Z])/g, '°')
+    .replace(/\\Delta(?![a-zA-Z])/g, 'Δ')
+    .replace(/\\Sigma(?![a-zA-Z])/g, 'Σ')
+    .replace(/\\Omega(?![a-zA-Z])/g, 'Ω')
+    .replace(/\\theta(?![a-zA-Z])/g, 'θ')
+    .replace(/\\pi(?![a-zA-Z])/g, 'π')
+    .replace(/\\alpha(?![a-zA-Z])/g, 'α')
+    .replace(/\\beta(?![a-zA-Z])/g, 'β')
+    .replace(/\\gamma(?![a-zA-Z])/g, 'γ')
+    .replace(/\\lambda(?![a-zA-Z])/g, 'λ')
+    .replace(/\\mu(?![a-zA-Z])/g, 'μ')
+    .replace(/\\omega(?![a-zA-Z])/g, 'ω')
+    .replace(/\\rho(?![a-zA-Z])/g, 'ρ')
+    .replace(/\\phi(?![a-zA-Z])/g, 'φ')
+    .replace(/\\(sin|cos|tan|cot|sec|csc|ln|log)(?![a-zA-Z])/g, '$1')
     .replace(/\\_/g, '_')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/\\([{}])/g, '$1');
+
+  // 5. Simple superscripts (e.g. v^2 -> v², t^{2} -> t²)
+  out = out
+    .replace(/\^\{([0-9+\-n]+)\}/g, (_, exp: string) =>
+      exp.split('').map(ch => SUP_MAP[ch] ?? ch).join('')
+    )
+    .replace(/\^([0-9n])/g, (_, ch: string) => SUP_MAP[ch] ?? `^${ch}`);
+
+  // 6. Collapse extra spaces
+  out = out.replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
+  return out;
 };
 
 const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
@@ -233,12 +273,28 @@ const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
   return nodes;
 };
 
+/**
+ * Put inline $$...$$ math blocks on their own lines so they never swallow
+ * surrounding headings, rules, or markdown text.
+ */
+const preprocessMarkdown = (raw: string): string[] => {
+  const normalized = (raw || '')
+    .replace(/\r\n/g, '\n')
+    // Turn inline $$equation$$ into standalone block lines (skip fenced code blocks)
+    .replace(/(```[\s\S]*?```)|\$\$([\s\S]*?)\$\$/g, (full, codeBlock, mathBody) => {
+      if (codeBlock) return codeBlock;
+      return `\n\n$$\n${String(mathBody).trim()}\n$$\n\n`;
+    });
+
+  return normalized.split('\n');
+};
+
 interface MarkdownTextProps {
   content: string;
 }
 
 export const MarkdownText: React.FC<MarkdownTextProps> = ({ content }) => {
-  const lines = (content || '').replace(/\r\n/g, '\n').split('\n');
+  const lines = preprocessMarkdown(content);
   const elements: React.ReactNode[] = [];
   let i = 0;
   let blockKey = 0;
@@ -269,33 +325,22 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({ content }) => {
       continue;
     }
 
-    // Display math block $$...$$
-    if (trimmed.startsWith('$$')) {
-      const singleLine = trimmed.endsWith('$$') && trimmed.length > 4;
-      if (singleLine) {
+    // Standalone display math block (normalized by preprocessMarkdown)
+    if (trimmed === '$$') {
+      const mathLines: string[] = [];
+      i++;
+      while (i < lines.length && lines[i].trim() !== '$$') {
+        mathLines.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length && lines[i].trim() === '$$') {
+        i++;
+      }
+      const cleaned = cleanLatex(mathLines.join(' '));
+      if (cleaned) {
         elements.push(
           <div key={`math_${blockKey++}`} className="math-block">
-            {cleanLatex(trimmed.slice(2, -2))}
-          </div>
-        );
-        i++;
-      } else {
-        const mathLines: string[] = [];
-        const first = trimmed.slice(2).trim();
-        if (first) mathLines.push(first);
-        i++;
-        while (i < lines.length && !lines[i].trim().endsWith('$$')) {
-          mathLines.push(lines[i]);
-          i++;
-        }
-        if (i < lines.length) {
-          const last = lines[i].trim().slice(0, -2).trim();
-          if (last) mathLines.push(last);
-          i++;
-        }
-        elements.push(
-          <div key={`math_${blockKey++}`} className="math-block">
-            {cleanLatex(mathLines.join(' '))}
+            {cleaned}
           </div>
         );
       }
@@ -376,12 +421,13 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({ content }) => {
       continue;
     }
 
-    // Paragraph (collect consecutive plain lines)
+    // Paragraph
     const paraLines: string[] = [];
     while (
       i < lines.length &&
       lines[i].trim() !== '' &&
-      !/^(#{1,4}\s+|```|\$\$|>|[-*+]\s+|\d+\.\s+|([-*_]){3,}$)/.test(lines[i].trim())
+      lines[i].trim() !== '$$' &&
+      !/^(#{1,4}\s+|```|>|[-*+]\s+|\d+\.\s+|([-*_]){3,}$)/.test(lines[i].trim())
     ) {
       paraLines.push(lines[i].trim());
       i++;
@@ -394,4 +440,3 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({ content }) => {
 };
 
 export default MarkdownText;
-
