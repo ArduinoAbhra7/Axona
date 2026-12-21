@@ -1,24 +1,13 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import Groq from 'groq-sdk';
-
 /**
  * Unified AI Service for Axona™
- * Priority 1: Groq (qwen/qwen3.8-27b) via VITE_GROQ_API_KEY
- * Priority 2: Google Gemini (gemini-2.5-flash) via VITE_GEMINI_API_KEY
  *
- * No API keys are hardcoded here. Configure them in local .env and
- * Vercel Environment Variables (Production + Preview), then redeploy.
+ * Production: calls POST /api/ai (Vercel Serverless Function) so GROQ_API_KEY
+ * and GEMINI_API_KEY stay strictly server-side as Vercel Secrets (never exposed
+ * to the browser or auto-revoked as leaked).
+ *
+ * Local `vite dev`: falls back to VITE_GROQ_API_KEY / VITE_GEMINI_API_KEY from
+ * .env if /api/ai isn't available.
  */
-
-const getGeminiKey = (): string | undefined => {
-  const key = import.meta.env.VITE_GEMINI_API_KEY;
-  return key && key.trim() ? key.trim() : undefined;
-};
-
-const getGroqKey = (): string | undefined => {
-  const key = import.meta.env.VITE_GROQ_API_KEY;
-  return key && key.trim() ? key.trim() : undefined;
-};
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -33,11 +22,9 @@ const sanitizeGeminiHistory = (history: ChatMessage[]) => {
       parts: [{ text: h.content }],
     }));
 
-  // Gemini startChat requires history to begin with a 'user' turn
   const firstUserIdx = filtered.findIndex(item => item.role === 'user');
   if (firstUserIdx === -1) return [];
 
-  // Collapse consecutive same-role entries so Gemini doesn't reject history
   const normalized: typeof filtered = [];
   for (const item of filtered.slice(firstUserIdx)) {
     const prev = normalized[normalized.length - 1];
@@ -47,15 +34,81 @@ const sanitizeGeminiHistory = (history: ChatMessage[]) => {
       normalized.push(item);
     }
   }
-  // startChat expects the last history message before sendMessage to be 'model'
   if (normalized.length > 0 && normalized[normalized.length - 1].role === 'user') {
     normalized.pop();
   }
   return normalized;
 };
 
+async function callLocalFallback(
+  prompt: string,
+  systemPrompt?: string,
+  history: ChatMessage[] = []
+): Promise<string> {
+  const groqKey = (import.meta.env.VITE_GROQ_API_KEY || '').trim();
+  const geminiKey = (import.meta.env.VITE_GEMINI_API_KEY || '').trim();
+  const errors: string[] = [];
+
+  if (groqKey) {
+    try {
+      const messages: Array<{ role: string; content: string }> = [];
+      if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
+      for (const h of history) {
+        if ((h.role === 'user' || h.role === 'assistant') && h.content?.trim()) {
+          messages.push({ role: h.role, content: h.content });
+        }
+      }
+      messages.push({ role: 'user', content: prompt });
+
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${groqKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ model: 'qwen/qwen3.8-27b', messages }),
+      });
+      const d: any = await r.json();
+      if (!r.ok || d?.error) throw new Error(d?.error?.message || `Groq HTTP ${r.status}`);
+      const text = d?.choices?.[0]?.message?.content;
+      if (text && text.trim()) return text.trim();
+    } catch (e: any) {
+      errors.push(`Groq: ${e?.message || String(e)}`);
+    }
+  }
+
+  if (geminiKey) {
+    try {
+      const contents = [
+        ...sanitizeGeminiHistory(history),
+        { role: 'user', parts: [{ text: prompt }] },
+      ];
+      const payload: Record<string, any> = { contents };
+      if (systemPrompt) {
+        payload.systemInstruction = { parts: [{ text: systemPrompt }] };
+      }
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }
+      );
+      const d: any = await r.json();
+      if (!r.ok || d?.error) throw new Error(d?.error?.message || `Gemini HTTP ${r.status}`);
+      const text = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text && text.trim()) return text.trim();
+    } catch (e: any) {
+      errors.push(`Gemini: ${e?.message || String(e)}`);
+    }
+  }
+
+  throw new Error(errors.join(' | ') || 'No AI API keys configured.');
+}
+
 /**
- * Generate AI completion using Groq first, falling back to Gemini.
+ * Generate AI completion via /api/ai in production (keeps keys private on server).
  */
 export async function getAICompletion({
   prompt,
@@ -66,75 +119,32 @@ export async function getAICompletion({
   systemPrompt?: string;
   history?: ChatMessage[];
 }): Promise<string> {
-  const groqKey = getGroqKey();
-  const geminiKey = getGeminiKey();
-  const errors: string[] = [];
+  try {
+    const response = await fetch('/api/ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, systemPrompt, history }),
+    });
 
-  if (!groqKey && !geminiKey) {
-    throw new Error('Missing AI API keys. Add VITE_GROQ_API_KEY or VITE_GEMINI_API_KEY in .env / Vercel Environment Variables and redeploy.');
-  }
-
-  // ── Strategy 1: Groq (qwen/qwen3.8-27b) ──
-  if (groqKey) {
-    try {
-      const groq = new Groq({ apiKey: groqKey, dangerouslyAllowBrowser: true });
-      const messages: any[] = [];
-
-      if (systemPrompt) {
-        messages.push({ role: 'system', content: systemPrompt });
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const data = await response.json();
+      if (response.ok && typeof data?.text === 'string' && data.text.trim()) {
+        return data.text.trim();
       }
-
-      for (const h of history) {
-        if ((h.role === 'user' || h.role === 'assistant') && h.content?.trim()) {
-          messages.push({ role: h.role, content: h.content });
-        }
-      }
-
-      messages.push({ role: 'user', content: prompt });
-
-      const completion = await groq.chat.completions.create({
-        messages,
-        model: 'qwen/qwen3.8-27b',
-      });
-
-      const text = completion.choices[0]?.message?.content;
-      if (text && text.trim()) return text.trim();
-      errors.push('Groq returned an empty response');
-    } catch (groqError: any) {
-      const msg = groqError?.message || String(groqError);
-      console.warn('Groq API call failed, attempting Gemini fallback...', msg);
-      errors.push(`Groq: ${msg}`);
+      throw new Error(data?.error || `AI endpoint error (HTTP ${response.status})`);
     }
-  }
 
-  // ── Strategy 2: Google Gemini (gemini-2.5-flash) Fallback ──
-  if (geminiKey) {
-    try {
-      const genAI = new GoogleGenerativeAI(geminiKey);
-      const model = genAI.getGenerativeModel({
-        model: 'gemini-2.5-flash',
-        systemInstruction: systemPrompt,
-      });
-
-      const formattedHistory = sanitizeGeminiHistory(history);
-      if (formattedHistory.length > 0) {
-        const chat = model.startChat({ history: formattedHistory });
-        const result = await chat.sendMessage(prompt);
-        const text = result.response.text();
-        if (text && text.trim()) return text.trim();
-      } else {
-        const fullPrompt = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt;
-        const result = await model.generateContent(fullPrompt);
-        const text = result.response.text();
-        if (text && text.trim()) return text.trim();
-      }
-      errors.push('Gemini returned an empty response');
-    } catch (geminiError: any) {
-      const msg = geminiError?.message || String(geminiError);
-      console.error('Gemini fallback failed as well:', msg);
-      errors.push(`Gemini: ${msg}`);
+    // If /api/ai isn't available (e.g. local `vite dev` returning HTML or 404), fall back locally in dev only
+    if (import.meta.env.DEV) {
+      return await callLocalFallback(prompt, systemPrompt, history);
     }
-  }
 
-  throw new Error(errors.join(' | ') || 'All AI providers are currently unavailable.');
+    throw new Error(`AI endpoint returned unexpected response (HTTP ${response.status}).`);
+  } catch (err: any) {
+    if (import.meta.env.DEV && (err?.name === 'TypeError' || String(err?.message).includes('Failed to fetch'))) {
+      return await callLocalFallback(prompt, systemPrompt, history);
+    }
+    throw err;
+  }
 }
