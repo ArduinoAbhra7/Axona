@@ -433,35 +433,34 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse }) => {
           {isCollapsed ? (
             <img src="/logo-icon.png" alt="Axona Logo" style={{ height: '32px', width: '32px', objectFit: 'contain' }} />
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingRight: '2.2rem', minWidth: 0 }}>
               <img src="/logo-icon.png" alt="Axona Logo" style={{ height: '30px', width: '30px', objectFit: 'contain', flexShrink: 0 }} />
-              <span style={{ 
-                marginLeft: '10px', 
-                fontSize: '1.65rem', 
-                fontWeight: 700, 
-                fontFamily: "'Playball', cursive", 
-                background: 'linear-gradient(135deg, #2DD4BF 0%, #06B6D4 40%, #38BDF8 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                letterSpacing: '0.2px',
-                display: 'inline-flex',
-                alignItems: 'center'
-              }}>
-                Axona
-                <sup style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--primary)', fontFamily: "'Outfit', sans-serif", marginLeft: '2px', alignSelf: 'flex-start', marginTop: '-6px' }}>™</sup>
-              </span>
-              <span style={{ 
-                fontSize: '0.65rem', 
-                fontWeight: 600, 
-                color: 'var(--text-muted)', 
-                fontFamily: "'Inter', sans-serif",
-                marginLeft: '5px',
-                whiteSpace: 'nowrap',
-                alignSelf: 'center',
-                marginTop: '4px'
-              }}>
-                - by Abhranil
-              </span>
+              <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.05, minWidth: 0 }}>
+                <span style={{ 
+                  fontSize: '1.55rem', 
+                  fontWeight: 700, 
+                  fontFamily: "'Playball', cursive", 
+                  background: 'linear-gradient(135deg, #2DD4BF 0%, #06B6D4 40%, #38BDF8 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  letterSpacing: '0.2px',
+                  display: 'inline-flex',
+                  alignItems: 'flex-start'
+                }}>
+                  Axona
+                  <sup style={{ fontSize: '0.6rem', fontWeight: 800, color: 'var(--primary)', fontFamily: "'Outfit', sans-serif", marginLeft: '2px', marginTop: '2px' }}>™</sup>
+                </span>
+                <span style={{ 
+                  fontSize: '0.64rem', 
+                  fontWeight: 500, 
+                  color: 'var(--text-muted)', 
+                  fontFamily: "'Inter', sans-serif",
+                  whiteSpace: 'nowrap',
+                  marginTop: '1px'
+                }}>
+                  by Abhranil Sen
+                </span>
+              </div>
             </div>
           )}
         </LogoContainer>

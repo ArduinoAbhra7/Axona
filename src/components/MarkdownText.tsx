@@ -159,10 +159,13 @@ const cleanLatex = (raw: string): string => {
   out = out
     .replace(/\\implies(?![a-zA-Z])/g, '⇒')
     .replace(/\\iff(?![a-zA-Z])/g, '⇔')
+    .replace(/\\because(?![a-zA-Z])/g, '∵')
+    .replace(/\\therefore(?![a-zA-Z])/g, '∴')
     .replace(/\\(rightarrow|to)(?![a-zA-Z])/g, '→')
     .replace(/\\leftarrow(?![a-zA-Z])/g, '←')
     .replace(/\\int(?![a-zA-Z])/g, '∫')
     .replace(/\\sum(?![a-zA-Z])/g, 'Σ')
+    .replace(/\\partial(?![a-zA-Z])/g, '∂')
     .replace(/\\infty(?![a-zA-Z])/g, '∞')
     .replace(/\\cdot(?![a-zA-Z])/g, '·')
     .replace(/\\times(?![a-zA-Z])/g, '×')
@@ -174,6 +177,13 @@ const cleanLatex = (raw: string): string => {
     .replace(/\\(geq|ge)(?![a-zA-Z])/g, '≥')
     .replace(/\\approx(?![a-zA-Z])/g, '≈')
     .replace(/\\propto(?![a-zA-Z])/g, '∝')
+    .replace(/\\equiv(?![a-zA-Z])/g, '≡')
+    .replace(/\\angle(?![a-zA-Z])/g, '∠')
+    .replace(/\\perp(?![a-zA-Z])/g, '⊥')
+    .replace(/\\parallel(?![a-zA-Z])/g, '∥')
+    .replace(/\\vec\{([^{}]+)\}/g, '$1⃗')
+    .replace(/\\bar\{([^{}]+)\}/g, '$1̄')
+    .replace(/\\hat\{([^{}]+)\}/g, '$1̂')
     .replace(/\\degree|\\circ(?![a-zA-Z])/g, '°')
     .replace(/\\Delta(?![a-zA-Z])/g, 'Δ')
     .replace(/\\Sigma(?![a-zA-Z])/g, 'Σ')
@@ -284,7 +294,9 @@ const preprocessMarkdown = (raw: string): string[] => {
     .replace(/(```[\s\S]*?```)|\$\$([\s\S]*?)\$\$/g, (full, codeBlock, mathBody) => {
       if (codeBlock) return codeBlock;
       return `\n\n$$\n${String(mathBody).trim()}\n$$\n\n`;
-    });
+    })
+    // Ensure glued horizontal rules/headings after sentences get their own line
+    .replace(/\s+---\s+(#{1,4}\s)/g, '\n\n---\n\n$1');
 
   return normalized.split('\n');
 };

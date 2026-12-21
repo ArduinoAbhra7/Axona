@@ -360,7 +360,7 @@ const Chat: React.FC = () => {
               placeholder="Type your doubt here..." 
               value={input} 
               onChange={(e) => setInput(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             />
             <SendButton onClick={handleSend} disabled={loading} aria-label="Send message">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -375,7 +375,7 @@ const Chat: React.FC = () => {
       {/* ── Right Column: Interactive Terminal Visualizer ── */}
       <KeyboardViewport>
         <VisualizerWrapper>
-          <AITerminalVisualizer onClick={() => chatInputRef.current?.focus()} />
+          <AITerminalVisualizer onClick={() => chatInputRef.current?.focus({ preventScroll: true })} />
         </VisualizerWrapper>
       </KeyboardViewport>
 

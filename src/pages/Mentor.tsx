@@ -331,7 +331,7 @@ const Mentor: React.FC = () => {
               placeholder="Talk to your mentor..." 
               value={input} 
               onChange={(e) => setInput(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             />
             <SendButton onClick={handleSend} disabled={loading}>Send</SendButton>
           </InputArea>

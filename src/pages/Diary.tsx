@@ -320,8 +320,9 @@ const getAIAnalysis = async (
       prompt,
     });
 
-    const clean = raw.trim().replace(/^```json/, '').replace(/```$/, '').trim();
-    const data = JSON.parse(clean);
+    const clean = raw.trim().replace(/```json/gi, '').replace(/```/g, '').trim();
+    const objMatch = clean.match(/\{[\s\S]*\}/);
+    const data = JSON.parse(objMatch ? objMatch[0] : clean);
     return {
       feedback: data.feedback || `Excellent effort! You logged a focused session on ${subject} for ${duration} minutes.`,
       tips: data.tips || ['Solve 2-3 sample questions on these topics.', 'Create a quick mind map to solidify memory.']

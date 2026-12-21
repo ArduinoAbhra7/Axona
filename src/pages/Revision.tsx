@@ -641,9 +641,9 @@ const Revision: React.FC = () => {
         prompt,
       });
 
-      const cleanContent = completionText.trim();
-      const jsonString = cleanContent.replace(/^```json/, "").replace(/```$/, "").trim();
-      const parsedCards = JSON.parse(jsonString);
+      const cleanContent = completionText.trim().replace(/```json/gi, '').replace(/```/g, '').trim();
+      const arrayMatch = cleanContent.match(/\[[\s\S]*\]/);
+      const parsedCards = JSON.parse(arrayMatch ? arrayMatch[0] : cleanContent);
 
       if (Array.isArray(parsedCards)) {
         for (const card of parsedCards) {
