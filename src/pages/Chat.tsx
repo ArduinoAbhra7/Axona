@@ -256,7 +256,7 @@ const Chat: React.FC = () => {
 
       setInput(prompt);
       // Auto-focus the input
-      setTimeout(() => chatInputRef.current?.focus(), 300);
+      setTimeout(() => chatInputRef.current?.focus({ preventScroll: true }), 300);
     }
   }, [searchParams]);
 
@@ -266,7 +266,7 @@ const Chat: React.FC = () => {
     console.log(`[Axona] AI Keyboard Spline Event — Object "${objectName}" clicked. Focusing chat input.`);
     
     // Focus the chat input so the user can start typing immediately
-    chatInputRef.current?.focus();
+    chatInputRef.current?.focus({ preventScroll: true });
   }, []);
 
   const handleSend = async () => {

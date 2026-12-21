@@ -234,7 +234,7 @@ const Mentor: React.FC = () => {
   }, [messages, loading]);
 
   const handleCrystalClick = () => {
-    mentorInputRef.current?.focus();
+    mentorInputRef.current?.focus({ preventScroll: true });
   };
 
   const handleSend = async () => {

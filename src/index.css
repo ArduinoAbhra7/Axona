@@ -2,7 +2,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Dancing+Script:wght@700&family=Playball&display=swap');
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 
@@ -23,7 +23,7 @@ html {
   --glass-bg: rgba(9, 13, 20, 0.75);
   --glass-border: rgba(45, 212, 191, 0.14);
   --glass-hover: rgba(45, 212, 191, 0.09);
-  --glass-blur: blur(16px);
+  --glass-blur: blur(8px);
 
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
@@ -199,17 +199,14 @@ select option {
   box-shadow: 0 0 8px rgba(45, 212, 191, 0.3);
 }
 
-/* ── R3F Click-Through Layer ──────────────────────────────── */
+/* ── Natural Pointer Flow (3D WebGL background removed) ───── */
 .app-container, main {
-  pointer-events: none;
-}
-.app-container > *, main > *, .glass, button, input, select, textarea, a, nav, aside, footer {
   pointer-events: auto;
 }
 
 @media (max-width: 768px) {
   :root, [data-theme="light"] {
-    --glass-blur: blur(4px);
+    --glass-blur: none;
     --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     --card-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.2);
   }

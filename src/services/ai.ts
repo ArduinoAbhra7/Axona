@@ -4,7 +4,7 @@ import Groq from 'groq-sdk';
 /**
  * Unified AI Service for Axona™
  * Priority 1: Google Gemini (gemini-2.5-flash) via VITE_GEMINI_API_KEY
- * Priority 2: Groq (llama-3.1-8b-instant) via VITE_GROQ_API_KEY
+ * Priority 2: Groq (qwen/qwen3.8-27b) via VITE_GROQ_API_KEY
  */
 
 const getGeminiKey = (): string | undefined => {
@@ -89,7 +89,7 @@ export async function getAICompletion({
 
       const completion = await groq.chat.completions.create({
         messages,
-        model: 'llama-3.1-8b-instant'
+        model: 'qwen/qwen3.8-27b'
       });
 
       const text = completion.choices[0]?.message?.content;

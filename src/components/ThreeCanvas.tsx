@@ -1,118 +1,53 @@
 import React, { useState, useEffect } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { PerformanceMonitor } from '@react-three/drei';
-import HolographicMatrix from './HolographicMatrix';
-import FluidPostProcessing from './FluidPostProcessing';
 
-const useIsMobile = () => {
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const check = () => {
-      const mobile = window.innerWidth <= 1024 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-      setIsMobile(!!mobile);
-    };
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, []);
-  return isMobile;
-};
-
+/**
+ * Lightweight pure-CSS background layer.
+ * Replaces the old WebGL/Three.js + post-processing canvas to keep scrolling
+ * smooth, GPU usage low, and bundle size small on all devices.
+ */
 export const ThreeCanvas: React.FC = () => {
-  const [dpr, setDpr] = useState(1.0);
-  const [quality, setQuality] = useState<'high' | 'medium' | 'low'>('medium');
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-  const isMobile = useIsMobile();
 
   useEffect(() => {
-    const observer = new MutationObserver(() => {
-      const activeTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-      setTheme(activeTheme as 'light' | 'dark');
-    });
+    const syncTheme = () => {
+      const activeTheme = document.documentElement.getAttribute('data-theme');
+      setTheme(activeTheme === 'light' ? 'light' : 'dark');
+    };
 
+    syncTheme();
+
+    const observer = new MutationObserver(syncTheme);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme'],
     });
 
-    const initialTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-    setTheme(initialTheme as 'light' | 'dark');
-
     return () => observer.disconnect();
   }, []);
 
-  const handleDecline = () => {
-    setQuality('low');
-    setDpr(0.75);
-  };
-
-  const handleIncline = () => {
-    setQuality('medium');
-    setDpr(1.0);
-  };
-
-  const darkBg = '#030407';
-  const lightBg = '#f0fdfa';
-  const bgColor = theme === 'dark' ? darkBg : lightBg;
-
-  // On mobile, skip WebGL entirely and use a pure CSS gradient background
-  if (isMobile) {
-    return (
-      <div style={{
-        position: 'fixed',
-        inset: 0,
-        width: '100vw',
-        height: '100vh',
-        zIndex: -1,
-        pointerEvents: 'none',
-        background: theme === 'dark'
-          ? `radial-gradient(ellipse at 20% 50%, rgba(45, 212, 191, 0.08) 0%, transparent 60%),
-             radial-gradient(ellipse at 80% 20%, rgba(56, 189, 248, 0.06) 0%, transparent 50%),
-             linear-gradient(180deg, #030407 0%, #07090e 100%)`
-          : `radial-gradient(ellipse at 20% 50%, rgba(45, 212, 191, 0.1) 0%, transparent 60%),
-             radial-gradient(ellipse at 80% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 50%),
-             linear-gradient(180deg, #f0fdfa 0%, #e6faf6 100%)`
-      }} />
-    );
-  }
+  const background =
+    theme === 'dark'
+      ? `radial-gradient(ellipse 70% 45% at 15% 0%, rgba(45, 212, 191, 0.06), transparent 65%),
+         radial-gradient(ellipse 55% 40% at 85% 15%, rgba(56, 189, 248, 0.045), transparent 65%),
+         radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.03) 1px, transparent 0),
+         #05070b`
+      : `radial-gradient(ellipse 70% 45% at 15% 0%, rgba(20, 184, 166, 0.08), transparent 65%),
+         radial-gradient(ellipse 55% 40% at 85% 15%, rgba(56, 189, 248, 0.06), transparent 65%),
+         radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.04) 1px, transparent 0),
+         #f8fafc`;
 
   return (
-    <>
-      <div style={{
+    <div
+      aria-hidden="true"
+      style={{
         position: 'fixed',
         inset: 0,
-        width: '100vw',
-        height: '100vh',
         zIndex: -1,
-        pointerEvents: 'auto',
-        background: bgColor,
-      }}>
-        <Canvas
-          camera={{ position: [0, 0, 8], fov: 60 }}
-          dpr={dpr}
-          shadows={false}
-          gl={{ antialias: false, alpha: false, powerPreference: 'low-power' }}
-        >
-          <color attach="background" args={[bgColor]} />
-          <fog attach="fog" args={[bgColor, 5, 20]} />
-
-          <PerformanceMonitor
-            onDecline={handleDecline}
-            onIncline={handleIncline}
-            threshold={0.8}
-          />
-
-          {/* All pages use the same clean particle background */}
-          <ambientLight intensity={0.4} />
-          <directionalLight position={[5, 10, 5]} intensity={1.2} />
-          <pointLight position={[-8, 5, -5]} intensity={0.8} color="#2DD4BF" />
-          <pointLight position={[8, -5, 5]} intensity={1.0} color="#38BDF8" />
-          <HolographicMatrix quality={quality} />
-
-          <FluidPostProcessing quality={quality} />
-        </Canvas>
-      </div>
-    </>
+        pointerEvents: 'none',
+        background,
+        backgroundSize: '100% 100%, 100% 100%, 32px 32px, 100% 100%',
+      }}
+    />
   );
 };
 

@@ -709,7 +709,7 @@ const Revision: React.FC = () => {
   };
 
   const handleKeyboardClick = () => {
-    topicInputRef.current?.focus();
+    topicInputRef.current?.focus({ preventScroll: true });
   };
 
   const generateRevision = async () => {
@@ -755,8 +755,8 @@ const Revision: React.FC = () => {
         setHistory(prev => [newSession, ...prev]);
       }
     } catch (error) {
-      console.error("Groq Error:", error);
-      alert("Failed to generate revision. Check your Groq API key.");
+      console.error("AI Revision Error:", error);
+      alert("Failed to generate revision. Please try again in a moment.");
     }
     setLoading(false);
   };
