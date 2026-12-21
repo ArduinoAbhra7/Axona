@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 /* ─── Design Tokens (scoped to Landing) ─────────────────────────────── */
 const colors = {
@@ -775,6 +777,8 @@ const FAQS = [
 ];
 
 export const Landing: React.FC = () => {
+  const { enterDemoMode } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'doubt' | 'syllabus' | 'timer'>('doubt');
   const [doubtIndex, setDoubtIndex] = useState(0);
   const [chapters, setChapters] = useState(INITIAL_CHAPTERS);
@@ -812,6 +816,12 @@ export const Landing: React.FC = () => {
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secs = String(secondsLeft % 60).padStart(2, '0');
 
+  const handleStartDemo = (e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    enterDemoMode();
+    navigate('/');
+  };
+
   return (
     <Page>
       {/* ── Navigation ───────────────────────────────────────── */}
@@ -831,7 +841,12 @@ export const Landing: React.FC = () => {
             </NavLink>
           </NavLinks>
           <HeaderActions>
-            <PrimaryBtn href="/login">Open app</PrimaryBtn>
+            <SecondaryBtn as="button" type="button" onClick={handleStartDemo} style={{ cursor: 'pointer', padding: '0.5rem 0.9rem', fontSize: '0.85rem' }}>
+              Try demo
+            </SecondaryBtn>
+            <PrimaryBtn href="/login" style={{ padding: '0.5rem 0.95rem', fontSize: '0.85rem' }}>
+              Open app
+            </PrimaryBtn>
           </HeaderActions>
         </NavInner>
       </Header>
@@ -850,7 +865,10 @@ export const Landing: React.FC = () => {
             Track chapters, run focus sessions, keep a daily study diary, and get step-by-step doubt help — all in one fast, distraction-free web app built by a student.
           </HeroSub>
           <HeroButtons>
-            <PrimaryBtn href="/login">Start studying →</PrimaryBtn>
+            <PrimaryBtn as="button" type="button" onClick={handleStartDemo} style={{ border: 'none', cursor: 'pointer' }}>
+              Try Live Demo (No Login) →
+            </PrimaryBtn>
+            <SecondaryBtn href="/login">Sign in / Sign up</SecondaryBtn>
             <SecondaryBtn href="https://github.com/ArduinoAbhra7/Axona" target="_blank" rel="noopener noreferrer">
               View source on GitHub
             </SecondaryBtn>
@@ -1030,7 +1048,10 @@ export const Landing: React.FC = () => {
                 Axona is an independent student project created by Abhranil Sen. There are no subscription walls, no ads, and no heavy background graphics slowing down your laptop or phone.
               </p>
               <HeroButtons style={{ marginBottom: 0 }}>
-                <PrimaryBtn href="/login">Launch Axona</PrimaryBtn>
+                <PrimaryBtn as="button" type="button" onClick={handleStartDemo} style={{ border: 'none', cursor: 'pointer' }}>
+                  Try Live Demo
+                </PrimaryBtn>
+                <SecondaryBtn href="/login">Sign in</SecondaryBtn>
                 <SecondaryBtn href="mailto:senabhranil7@gmail.com">Send feedback</SecondaryBtn>
               </HeroButtons>
             </div>

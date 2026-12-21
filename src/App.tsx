@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
@@ -133,7 +133,10 @@ const Tutorial: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 };
 
 const AppContent: React.FC = () => {
-  const { currentUser, loading, updateProfile } = useAuth();
+  const { currentUser, loading, isDemo, enterDemoMode, logout, updateProfile } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const pathname = location.pathname;
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window === 'undefined') return 'dark';
     const stored = localStorage.getItem('axona_theme');
@@ -175,6 +178,13 @@ const AppContent: React.FC = () => {
 
   console.log("App Rendering - Loading:", loading, "User:", currentUser?.email);
 
+  useEffect(() => {
+    if (pathname === '/demo' && !currentUser && !loading) {
+      enterDemoMode();
+      navigate('/', { replace: true });
+    }
+  }, [pathname, currentUser, loading, enterDemoMode, navigate]);
+
   if (loading) {
     return (
       <div style={{ 
@@ -188,18 +198,22 @@ const AppContent: React.FC = () => {
     );
   }
 
-  if (window.location.pathname === '/landing') {
+  if (pathname === '/demo' && !currentUser) {
+    return null;
+  }
+
+  if (pathname === '/landing') {
     return <Landing />;
   }
-  if (window.location.pathname === '/privacy') {
+  if (pathname === '/privacy') {
     return <Privacy />;
   }
-  if (window.location.pathname === '/terms') {
+  if (pathname === '/terms') {
     return <Terms />;
   }
 
   if (!currentUser) {
-    if (window.location.pathname === '/login') {
+    if (pathname === '/login') {
       return <Login />;
     }
     return <Landing />;
@@ -213,6 +227,45 @@ const AppContent: React.FC = () => {
       {showTutorial && <Tutorial onClose={closeTutorial} />}
       <Sidebar isCollapsed={isSidebarCollapsed} onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)} />
       <MainLayout isCollapsed={isSidebarCollapsed}>
+        {isDemo && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
+            padding: '0.6rem 1rem',
+            marginBottom: '1rem',
+            borderRadius: '10px',
+            background: 'rgba(45, 212, 191, 0.08)',
+            border: '1px solid rgba(45, 212, 191, 0.3)',
+            color: 'var(--text-main)',
+            fontSize: '0.85rem',
+          }}>
+            <span>
+              <strong style={{ color: '#2dd4bf' }}>Demo Mode</strong> — Exploring with sample data (no login needed). All changes stay local in this browser.
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                navigate('/');
+              }}
+              style={{
+                background: 'transparent',
+                color: '#2dd4bf',
+                border: '1px solid rgba(45, 212, 191, 0.45)',
+                borderRadius: '6px',
+                padding: '0.25rem 0.7rem',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Exit Demo
+            </button>
+          </div>
+        )}
         <Header toggleTheme={toggleTheme} theme={theme} />
         <div className="content-area" style={{ marginTop: '2rem', flex: 1 }}>
           <Routes>

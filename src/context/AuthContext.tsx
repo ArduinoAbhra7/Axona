@@ -15,11 +15,22 @@ import {
   safeSetDoc as setDoc, 
   safeUpdateDoc as updateDoc 
 } from '../services/firebase';
+import {
+  DEMO_STORAGE_KEY,
+  DEMO_USER,
+  DEMO_EMAIL,
+  CACHE_PREFIX,
+  isDemoMode,
+  seedDemoData,
+  clearDemoSession,
+} from '../services/demoData';
 
 interface User {
   email: string;
   name?: string;
   class?: string;
+  board?: string;
+  targetExam?: string;
   subjects?: string[];
   dob?: string;
   role?: 'user' | 'admin';
@@ -30,9 +41,11 @@ interface User {
 interface AuthContextType {
   currentUser: User | null;
   loading: boolean;
+  isDemo: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, name: string, userClass: string, subjects: string[]) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
+  enterDemoMode: () => void;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;
 }
@@ -48,6 +61,7 @@ export const useAuth = () => {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isDemo, setIsDemo] = useState(false);
 
   // Sync localStorage data to Firestore once
   const syncLocalDataToCloud = async (email: string) => {
@@ -61,6 +75,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    // Immediate local Demo Mode boot — bypasses Firebase Auth completely
+    if (isDemoMode()) {
+      seedDemoData();
+      const cached = localStorage.getItem(`${CACHE_PREFIX}users/${DEMO_EMAIL}`);
+      const demoProfile = cached ? JSON.parse(cached).data : DEMO_USER;
+      setCurrentUser(demoProfile || DEMO_USER);
+      setIsDemo(true);
+      setLoading(false);
+      return;
+    }
+
     // Safety timeout: If auth takes more than 5 seconds, stop loading so we don't have a blank screen
     const timer = setTimeout(() => {
       if (loading) {
@@ -98,7 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setCurrentUser(newUser);
           }
           await syncLocalDataToCloud(firebaseUser.email);
-        } else {
+        } else if (!isDemoMode()) {
           setCurrentUser(null);
         }
       } catch (err) {
@@ -160,7 +185,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(userData);
   };
 
+  const enterDemoMode = () => {
+    localStorage.setItem(DEMO_STORAGE_KEY, 'true');
+    seedDemoData(false);
+    const cached = localStorage.getItem(`${CACHE_PREFIX}users/${DEMO_EMAIL}`);
+    const demoProfile = cached ? JSON.parse(cached).data : DEMO_USER;
+    setCurrentUser(demoProfile || DEMO_USER);
+    setIsDemo(true);
+    setLoading(false);
+  };
+
   const logout = async () => {
+    if (isDemo || isDemoMode()) {
+      clearDemoSession();
+      setIsDemo(false);
+      setCurrentUser(null);
+      return;
+    }
     await signOut(auth);
     setCurrentUser(null);
   };
@@ -174,7 +215,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ currentUser, loading, login, signup, loginWithGoogle, logout, updateProfile }}>
+    <AuthContext.Provider value={{ currentUser, loading, isDemo, login, signup, loginWithGoogle, enterDemoMode, logout, updateProfile }}>
       {!loading && children}
     </AuthContext.Provider>
   );

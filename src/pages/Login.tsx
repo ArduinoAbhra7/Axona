@@ -315,7 +315,7 @@ const StrengthLabel = styled.span<{ color: string }>`
 const AVAILABLE_SUBJECTS = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'History', 'Geography', 'English', 'Computer Science', 'Economics'];
 
 const Login: React.FC = () => {
-  const { login, signup, loginWithGoogle } = useAuth();
+  const { login, signup, loginWithGoogle, enterDemoMode } = useAuth();
   const navigate = useNavigate();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
@@ -625,6 +625,31 @@ const Login: React.FC = () => {
           </svg>
           {isLogin ? 'Sign in with Google' : 'Sign up with Google'}
         </GoogleButton>
+
+        <motion.button
+          variants={itemVariants}
+          type="button"
+          onClick={() => {
+            enterDemoMode();
+            navigate('/');
+          }}
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+          style={{
+            width: '100%',
+            marginTop: '0.75rem',
+            padding: '0.85rem 1rem',
+            borderRadius: '14px',
+            background: 'rgba(45, 212, 191, 0.1)',
+            border: '1px solid rgba(45, 212, 191, 0.4)',
+            color: '#2dd4bf',
+            fontWeight: 600,
+            fontSize: '0.92rem',
+            cursor: 'pointer',
+          }}
+        >
+          Try Demo Mode (No Login Required) →
+        </motion.button>
 
         <motion.p 
           variants={itemVariants} 
