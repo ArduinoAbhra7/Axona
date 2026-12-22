@@ -1,28 +1,45 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
-import Dashboard from './pages/Dashboard';
-import Timer from './pages/Timer';
-import Tracker from './pages/Tracker';
-import Revision from './pages/Revision';
-import WeakArea from './pages/WeakArea';
-import Chat from './pages/Chat';
-import Profile from './pages/Profile';
-import Login from './pages/Login';
-import Mentor from './pages/Mentor';
-import Leaderboard from './pages/Leaderboard';
-import Diary from './pages/Diary';
-import Planner from './pages/Planner';
-import Admin from './pages/Admin';
-import Constellation from './pages/Constellation';
 import Landing from './pages/Landing';
-import Privacy from './pages/Privacy';
-import Terms from './pages/Terms';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import ThreeCanvas from './components/ThreeCanvas';
 import SetupOverlay from './components/SetupOverlay';
+
+// Lazy-load workspace & secondary routes to keep initial bundle small
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Timer = lazy(() => import('./pages/Timer'));
+const Tracker = lazy(() => import('./pages/Tracker'));
+const Revision = lazy(() => import('./pages/Revision'));
+const WeakArea = lazy(() => import('./pages/WeakArea'));
+const Chat = lazy(() => import('./pages/Chat'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Login = lazy(() => import('./pages/Login'));
+const Mentor = lazy(() => import('./pages/Mentor'));
+const Leaderboard = lazy(() => import('./pages/Leaderboard'));
+const Diary = lazy(() => import('./pages/Diary'));
+const Planner = lazy(() => import('./pages/Planner'));
+const Admin = lazy(() => import('./pages/Admin'));
+const Constellation = lazy(() => import('./pages/Constellation'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
+
+const RouteLoader = () => (
+  <div style={{
+    minHeight: '45vh',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: 'var(--text-muted)',
+    fontSize: '0.9rem',
+    fontWeight: 500,
+  }}>
+    Loading...
+  </div>
+);
 
 
 
@@ -206,15 +223,27 @@ const AppContent: React.FC = () => {
     return <Landing />;
   }
   if (pathname === '/privacy') {
-    return <Privacy />;
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <Privacy />
+      </Suspense>
+    );
   }
   if (pathname === '/terms') {
-    return <Terms />;
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <Terms />
+      </Suspense>
+    );
   }
 
   if (!currentUser) {
     if (pathname === '/login') {
-      return <Login />;
+      return (
+        <Suspense fallback={<RouteLoader />}>
+          <Login />
+        </Suspense>
+      );
     }
     return <Landing />;
   }
@@ -268,6 +297,7 @@ const AppContent: React.FC = () => {
         )}
         <Header toggleTheme={toggleTheme} theme={theme} />
         <div className="content-area" style={{ marginTop: '2rem', flex: 1 }}>
+          <Suspense fallback={<RouteLoader />}>
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/landing" element={<Landing />} />
@@ -287,6 +317,7 @@ const AppContent: React.FC = () => {
             <Route path="/constellation" element={<Constellation />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
+          </Suspense>
         </div>
         <footer style={{ 
           marginTop: '4rem', 
@@ -316,11 +347,13 @@ const AppContent: React.FC = () => {
 
 const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <Router>
-        <AppContent />
-      </Router>
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <Router>
+          <AppContent />
+        </Router>
+      </AuthProvider>
+    </ToastProvider>
   );
 };
 

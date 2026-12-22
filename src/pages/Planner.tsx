@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import styled from 'styled-components';
 import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import MarkdownText from '../components/MarkdownText';
 
 const PlannerContainer = styled.div`
@@ -92,6 +93,7 @@ const OutlineButton = styled.button`
 
 const Planner: React.FC = () => {
   const { currentUser } = useAuth();
+  const { showToast } = useToast();
   const [hours, setHours] = useState('');
   const [weakTopics, setWeakTopics] = useState('');
   const [loading, setLoading] = useState(false);
@@ -127,7 +129,7 @@ const Planner: React.FC = () => {
       }
     } catch (error) {
       console.error("AI Planner Error:", error);
-      alert("Failed to generate plan. Please try again in a few moments.");
+      showToast("Failed to generate study plan. Please try again.", "error");
     }
     setLoading(false);
   };

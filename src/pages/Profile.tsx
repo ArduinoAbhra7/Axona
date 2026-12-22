@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { 
   db, 
   doc, 
@@ -508,6 +509,7 @@ const calculateLevel = (totalMinutes: number) => {
 
 const Profile: React.FC = () => {
   const { currentUser, updateProfile } = useAuth();
+  const { showToast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(currentUser?.name || '');
   const [editDob, setEditDob] = useState(currentUser?.dob || '');
@@ -629,7 +631,7 @@ const Profile: React.FC = () => {
       targetExam: selectedTargetExam
     });
     setIsEditing(false);
-    alert("Neuro-Profile updated successfully!");
+    showToast("Profile updated successfully!", "success");
   };
 
   return (

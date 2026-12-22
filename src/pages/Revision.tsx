@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import styled from 'styled-components';
 import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { db, doc, collection, safeGetDocs, safeSetDoc, safeUpdateDoc, safeDeleteDoc } from '../services/firebase';
 import { AITerminalVisualizer } from '../components/AIPanelVisualizer';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -428,6 +429,7 @@ interface RevisionSession {
 
 const Revision: React.FC = () => {
   const { currentUser } = useAuth();
+  const { showToast } = useToast();
   
   // Navigation Tabs
   const [activeTab, setActiveTab] = useState<'generator' | 'reviews'>('generator');
@@ -663,12 +665,12 @@ const Revision: React.FC = () => {
           });
         }
         await loadFlashcards();
-        alert("Success! 4 flashcards auto-synthesized and synced to your deck.");
+        showToast("4 flashcards generated and added to your deck!", "success");
         setActiveTab('reviews');
       }
     } catch (err) {
       console.error("Groq card conversion error", err);
-      alert("Flashcard generator parse error. Try generating again.");
+      showToast("Could not parse flashcards from AI response. Try again.", "error");
     }
     setIsGeneratingCards(false);
   };
@@ -757,7 +759,7 @@ const Revision: React.FC = () => {
       }
     } catch (error) {
       console.error("AI Revision Error:", error);
-      alert("Failed to generate revision. Please try again in a moment.");
+      showToast("Failed to generate revision note. Please try again.", "error");
     }
     setLoading(false);
   };

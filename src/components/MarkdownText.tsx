@@ -5,6 +5,11 @@ const Wrapper = styled.div`
   font-size: inherit;
   line-height: 1.65;
   color: inherit;
+
+
+
+
+  
   word-break: break-word;
 
   p {

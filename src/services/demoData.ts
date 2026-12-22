@@ -6,7 +6,8 @@
  */
 
 export const DEMO_STORAGE_KEY = 'axona_demo_mode';
-export const DEMO_SEEDED_KEY = 'axona_demo_seeded_v1';
+export const DEMO_SEEDED_KEY = 'axona_demo_seeded_v2';
+export const DEMO_SYLLABUS_KEY = 'axona_syllabus_demo@axona.local_cbse_jee_class12';
 export const DEMO_EMAIL = 'demo@axona.local';
 export const CACHE_PREFIX = 'ff_firestore_cache_';
 
@@ -202,6 +203,31 @@ export const seedDemoData = (force = false) => {
       { id: 'diya@sample.local', data: { email: 'diya@sample.local', name: 'Diya K.', totalMinutes: 510 } },
       { id: 'rohan@sample.local', data: { email: 'rohan@sample.local', name: 'Rohan S.', totalMinutes: 420 } },
     ]);
+
+    // Sample syllabus progress matching CBSE Class 12 JEE topic IDs
+    localStorage.setItem(
+      DEMO_SYLLABUS_KEY,
+      JSON.stringify({
+        'jp12-1': true,
+        'jp12-1_sub0': true,
+        'jp12-1_sub1': true,
+        'jp12-1_sub2': true,
+        'jp12-2': true,
+        'jp12-2_sub0': true,
+        'jp12-2_sub1': true,
+        'jp12-2_sub2': true,
+        'jm12-1': true,
+        'jm12-1_sub0': true,
+        'jm12-1_sub1': true,
+        'jm12-5': true,
+        'jm12-5_sub0': true,
+        'jm12-5_sub1': true,
+        'jc12-1': true,
+        'jc12-1_sub0': true,
+        'jc12-1_sub1': true,
+        'jc12-5_sub0': true,
+      })
+    );
 
     localStorage.setItem(DEMO_SEEDED_KEY, 'true');
   } catch (err) {

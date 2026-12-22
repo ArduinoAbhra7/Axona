@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { 
   db, 
   doc, 
@@ -212,6 +213,7 @@ const UnlockModal = styled.div`
 
 const Timer: React.FC = () => {
   const { currentUser } = useAuth();
+  const { showToast } = useToast();
   const [timeLeft, setTimeLeft] = useState(50 * 60);
   const [isActive, setIsActive] = useState(false);
   const [isFocusMode, setIsFocusMode] = useState(false);
@@ -297,7 +299,7 @@ const Timer: React.FC = () => {
 
   const startFocusMode = () => {
     if (!subject) {
-      alert("Please select a subject to study first!");
+      showToast("Please select a subject to study first!", "error");
       return;
     }
     setIsFocusMode(true);
@@ -322,7 +324,7 @@ const Timer: React.FC = () => {
       exitFullscreen();
       setTimeLeft(totalTime); // Reset timer
     } else {
-      alert("Incorrect code! Keep focusing!");
+      showToast("Incorrect code! Keep focusing.", "error");
     }
   };
 

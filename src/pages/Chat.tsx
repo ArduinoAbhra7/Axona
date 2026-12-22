@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { getAICompletion } from '../services/ai';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useSearchParams } from 'react-router-dom';
 import { AITerminalVisualizer } from '../components/AIPanelVisualizer';
 import { db, doc, collection, safeGetDocs, safeSetDoc, safeDeleteDoc } from '../services/firebase';
@@ -116,6 +117,59 @@ const MessageList = styled.div`
   gap: 1rem;
 `;
 
+const STARTER_PROMPTS = [
+  "Explain Ohm's Law simply",
+  "Derive v² = u² + 2as",
+  "Compare SN1 vs SN2 reactions",
+  "Integration by parts rule",
+];
+
+const MessageRow = styled.div<{ isUser: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: ${props => props.isUser ? 'flex-end' : 'flex-start'};
+  gap: 0.3rem;
+`;
+
+const CopyMsgBtn = styled.button`
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  color: var(--text-muted);
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+`;
+
+const StarterGrid = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+`;
+
+const StarterChip = styled.button`
+  background: var(--glass-hover);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+`;
+
 const Message = styled.div<{ isUser: boolean }>`
   align-self: ${props => props.isUser ? 'flex-end' : 'flex-start'};
   max-width: 80%;
@@ -179,6 +233,8 @@ const SendButton = styled.button`
 
 const Chat: React.FC = () => {
   const { currentUser } = useAuth();
+  const { showToast } = useToast();
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [searchParams] = useSearchParams();
   const [messages, setMessages] = useState<any[]>([]);
   const [input, setInput] = useState('');
@@ -270,10 +326,22 @@ const Chat: React.FC = () => {
     chatInputRef.current?.focus({ preventScroll: true });
   }, []);
 
-  const handleSend = async () => {
-    if (!input.trim() || loading) return;
+  const handleCopy = async (text: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIdx(idx);
+      showToast('Copied answer to clipboard', 'success');
+      window.setTimeout(() => setCopiedIdx(prev => (prev === idx ? null : prev)), 1800);
+    } catch {
+      showToast('Could not copy text', 'error');
+    }
+  };
 
-    const currentInput = input.trim();
+  const handleSend = async (overrideText?: string) => {
+    const rawText = typeof overrideText === 'string' ? overrideText : input;
+    if (!rawText.trim() || loading) return;
+
+    const currentInput = rawText.trim();
     const userMsgId = `msg_${Date.now()}`;
     const userMessage = { text: currentInput, isUser: true, createdAt: new Date().toISOString() };
     const priorMessages = [...messages];
@@ -344,12 +412,26 @@ const Chat: React.FC = () => {
                   <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
                 </svg>
                 <p>Hi {currentUser?.name}! I'm your high-speed study buddy.<br/>What are we learning today?</p>
+                <StarterGrid>
+                  {STARTER_PROMPTS.map(starter => (
+                    <StarterChip key={starter} type="button" onClick={() => handleSend(starter)}>
+                      {starter}
+                    </StarterChip>
+                  ))}
+                </StarterGrid>
               </div>
             )}
             {messages.map((m, i) => (
-              <Message key={i} isUser={m.isUser}>
-                {m.isUser ? m.text : <MarkdownText content={m.text} />}
-              </Message>
+              <MessageRow key={i} isUser={m.isUser}>
+                <Message isUser={m.isUser}>
+                  {m.isUser ? m.text : <MarkdownText content={m.text} />}
+                </Message>
+                {!m.isUser && (
+                  <CopyMsgBtn type="button" onClick={() => handleCopy(m.text, i)}>
+                    {copiedIdx === i ? 'Copied!' : 'Copy'}
+                  </CopyMsgBtn>
+                )}
+              </MessageRow>
             ))}
             {loading && <Message isUser={false}>Generating answer...</Message>}
           </MessageList>
@@ -362,7 +444,7 @@ const Chat: React.FC = () => {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             />
-            <SendButton onClick={handleSend} disabled={loading} aria-label="Send message">
+            <SendButton onClick={() => handleSend()} disabled={loading} aria-label="Send message">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="22" y1="2" x2="11" y2="13"/>
                 <polygon points="22 2 15 22 11 13 2 9 22 2"/>
