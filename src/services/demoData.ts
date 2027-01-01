@@ -6,7 +6,7 @@
  */
 
 export const DEMO_STORAGE_KEY = 'axona_demo_mode';
-export const DEMO_SEEDED_KEY = 'axona_demo_seeded_v2';
+export const DEMO_SEEDED_KEY = 'axona_demo_seeded_v3';
 export const DEMO_SYLLABUS_KEY = 'axona_syllabus_demo@axona.local_cbse_jee_class12';
 export const DEMO_EMAIL = 'demo@axona.local';
 export const CACHE_PREFIX = 'ff_firestore_cache_';
@@ -85,6 +85,22 @@ export const seedDemoData = (force = false) => {
           content: 'Reviewed reaction mechanisms (SN1 vs SN2) and stereochemistry inversion rules.',
           date: new Date(now - 259200000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
           timestamp: now - 259200000,
+        },
+        {
+          id: now - 9 * 86400000,
+          subject: 'Physics',
+          duration: '45',
+          content: 'Completed Gauss Law derivations and capacitor energy numericals.',
+          date: new Date(now - 9 * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+          timestamp: now - 9 * 86400000,
+        },
+        {
+          id: now - 10 * 86400000,
+          subject: 'Mathematics',
+          duration: '55',
+          content: 'Practiced continuity, differentiability, and chain rule problems.',
+          date: new Date(now - 10 * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+          timestamp: now - 10 * 86400000,
         },
       ],
     });
