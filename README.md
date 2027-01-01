@@ -5,6 +5,8 @@ A distraction-free, dark-mode study workspace built by a Class 10 student who wa
 - **Live App:** https://axona-as.vercel.app
 - **Instant Demo (No Login Needed):** https://axona-as.vercel.app/demo
 
+![Axona Landing Page](docs/landing.png)
+
 ## Why I Built This
 
 While studying for exams, I kept bouncing between a Pomodoro website, messy PDF syllabus checklists, a notes app, and AI tabs—most of them slow or packed with ads. I built Axona to bring session tracking, syllabus mastery, spaced repetition, and step-by-step doubt solving into one fast, privacy-first workspace.
