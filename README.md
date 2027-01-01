@@ -43,13 +43,23 @@ Local Setup
 1. Install dependencies:bash
 npm install
 Use code with caution.
-2. Add environment variables:
-Create a .env file in the root folder with your server-side AI keys (GEMINI_API_KEY, GROQ_API_KEY) and Firebase configuration (VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID).
+2. Configure environment variables:
+Copy .env.example to .env and fill in your server-side AI keys (GEMINI_API_KEY, GROQ_API_KEY) along with your Firebase configuration (VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID).
 3. Run locally or build for production:bash
 npm run dev
+Use code with caution.
+bash
 npm run build
 Use code with caution.
 
-Author
+Project History
+
+• Nov 3, 2026: Initial prototype started for Hack Club Stardance (left unshipped).
+• Nov 20, 2026: Migrated AI integration to Gemini, fixed auto-scroll jumps, and overhauled the dark theme.
+• Dec 21–22, 2026: Major rebuild for Hack Club Voyage—secured keys via /api/ai, removed Three.js lag and all ads, fixed math rendering, and built /demo.
+• Jan 1, 2027: Added Smart Study Session Insights (studyInsights.ts + Dashboard.tsx) with multi-week comparison logs.
+
+Author & License
 
 Built by Abhranil Sen (@ArduinoAbhra7) for Hack Club Voyage.
+Licensed under the MIT License.
