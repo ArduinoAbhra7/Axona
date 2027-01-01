@@ -142,7 +142,7 @@ export const Privacy: React.FC = () => {
       </BackButton>
       <Header>
         <Title>Privacy Policy</Title>
-        <Subtitle>Last updated: June 6, 2026</Subtitle>
+        <Subtitle>Last updated: January 1, 2027</Subtitle>
       </Header>
       <ContentCard
         initial={{ opacity: 0, y: 20 }}
@@ -153,7 +153,7 @@ export const Privacy: React.FC = () => {
           At Axona™ (accessible from <a href="https://axona-as.vercel.app">https://axona-as.vercel.app</a>), the privacy of our visitors is one of our main priorities. This Privacy Policy document contains types of information that is collected and recorded by Axona™ and how we use it.
         </p>
         <p>
-          If you have additional questions or require more information about our Privacy Policy, do not hesitate to contact us at <strong>contact@axona-as.vercel.app</strong>.
+          If you have additional questions or require more information about our Privacy Policy, do not hesitate to contact us at <strong>senabhranil7@gmail.com</strong>.
         </p>
 
         <h2>1. Log Files</h2>
@@ -202,7 +202,7 @@ export const Privacy: React.FC = () => {
           If you have any questions or suggestions about our Privacy Policy, do not hesitate to contact us at:
         </p>
         <p>
-          <strong>Email:</strong> contact@axona-as.vercel.app<br />
+          <strong>Email:</strong> senabhranil7@gmail.com<br />
           <strong>Developer:</strong> Abhranil Sen
         </p>
       </ContentCard>

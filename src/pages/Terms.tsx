@@ -142,7 +142,7 @@ export const Terms: React.FC = () => {
       </BackButton>
       <Header>
         <Title>Terms of Service</Title>
-        <Subtitle>Last updated: June 6, 2026</Subtitle>
+        <Subtitle>Last updated: January 1, 2027</Subtitle>
       </Header>
       <ContentCard
         initial={{ opacity: 0, y: 20 }}
@@ -161,13 +161,13 @@ export const Terms: React.FC = () => {
           Axona™ is a high-performance educational workspace designed to assist students preparing for secondary board standards (including CBSE, ICSE, WBBSE, Cambridge, and IB) and competitive examinations. Features include syllabus progress tracking, study timers, streak counters, and an AI-powered doubt-solver (Oracle™).
         </p>
 
-        <h2>2. Subscription and Demonstration Notice</h2>
+        <h2>2. Free Access &amp; Demo Mode</h2>
         <p>
-          Axona™ offers free accounts ("Neural Core") and mock premium subscriptions ("Cortex Unlimited"). 
+          Axona™ is currently free to use and 100% ad-free, with no paid subscriptions or paywalls.
         </p>
         <ul>
-          <li><strong>Simulated Purchases:</strong> Please note that any billing features, checkout interfaces, and upgrade mechanisms displayed on the website are for demonstration, simulation, and evaluation purposes only. No real currency is processed, and no subscription contracts are executed.</li>
-          <li><strong>Free Access:</strong> Access to all features within the simulated tiers is currently provided free of charge during the evaluation phase. We reserve the right to limit, modify, or terminate access to any of these features at any time without prior notice.</li>
+          <li><strong>No-Login Demo Mode:</strong> Visiting <code>/demo</code> loads pre-seeded sample study logs, flashcards, and syllabus progress locally in your browser so you can explore every feature without creating an account. Demo changes are stored only in <code>localStorage</code> and are not sent to Firebase.</li>
+          <li><strong>Availability:</strong> Features may evolve or change as the project continues to be developed.</li>
         </ul>
 
         <h2>3. Accounts</h2>
@@ -224,7 +224,7 @@ export const Terms: React.FC = () => {
           If you have any questions about these Terms, please contact us:
         </p>
         <p>
-          <strong>Email:</strong> contact@axona-as.vercel.app<br />
+          <strong>Email:</strong> senabhranil7@gmail.com<br />
           <strong>Developer:</strong> Abhranil Sen
         </p>
       </ContentCard>

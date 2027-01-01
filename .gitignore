@@ -16,10 +16,12 @@ dist
 # IDEs
 .vscode
 .idea
+.vs
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
 
+# Local deployment config
 .vercel
